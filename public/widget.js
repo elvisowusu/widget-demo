@@ -1,79 +1,83 @@
+// public/widget.js
 (function () {
-  if (window.__BoafoAccessibilityLoaded) return;
-  window.__BoafoAccessibilityLoaded = true;
+  // prevent double-loading
+  if (window.__boafo_zoom_widget_loaded) return;
+  window.__boafo_zoom_widget_loaded = true;
 
-  // Create styles
+  // --- 1) inject styles ---
   const style = document.createElement("style");
   style.innerHTML = `
-    #boafo-accessibility-toggle {
+    #boafo-zoom-container {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: #111;
-      color: #fff;
-      padding: 10px 14px;
-      border-radius: 50%;
-      font-size: 20px;
-      cursor: pointer;
-      z-index: 1000000;
-      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
-    }
-
-    #boafo-accessibility-toolbar {
-      position: fixed;
-      bottom: 80px;
-      right: 20px;
-      background: #fff;
-      border: 1px solid #ccc;
-      padding: 10px;
-      border-radius: 8px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      z-index: 1000000;
-      display: none;
+      z-index: 9999;
       font-family: sans-serif;
     }
-
-    #boafo-accessibility-toolbar button {
+    #boafo-zoom-button {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
       background: #1a73e8;
       color: #fff;
       border: none;
-      padding: 6px 10px;
-      border-radius: 4px;
       cursor: pointer;
-      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      transition: transform .2s;
     }
-
-    #boafo-accessibility-toolbar button:hover {
-      background: #1558b0;
+    #boafo-zoom-button:hover { transform: scale(1.1); }
+    #boafo-zoom-panel {
+      display: none;
+      margin-top: 8px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      padding: 12px;
+      width: 180px;
+      text-align: center;
     }
+    #boafo-zoom-panel.visible { display: block; }
+    #boafo-zoom-slider { width: 100%; }
+    #boafo-zoom-label { font-size: 14px; margin-bottom: 6px; display: block; }
   `;
   document.head.appendChild(style);
 
-  // Create toggle button
-  const toggleBtn = document.createElement("div");
-  toggleBtn.id = "boafo-accessibility-toggle";
-  toggleBtn.innerHTML = "☰";
-  document.body.appendChild(toggleBtn);
+  // --- 2) build DOM ---
+  const container = document.createElement("div");
+  container.id = "boafo-zoom-container";
 
-  // Create toolbar
-  const toolbar = document.createElement("div");
-  toolbar.id = "boafo-accessibility-toolbar";
-  toolbar.innerHTML = `
-    <button id="increase-font-btn">Increase Font Size</button>
+  // toggle button
+  const btn = document.createElement("button");
+  btn.id = "boafo-zoom-button";
+  btn.innerHTML = "🔍";
+  container.appendChild(btn);
+
+  // panel
+  const panel = document.createElement("div");
+  panel.id = "boafo-zoom-panel";
+  panel.innerHTML = `
+    <label id="boafo-zoom-label">Zoom: 100%</label>
+    <input id="boafo-zoom-slider" type="range" min="50" max="200" value="100" />
   `;
-  document.body.appendChild(toolbar);
+  container.appendChild(panel);
 
-  // Toggle logic
-  toggleBtn.addEventListener("click", () => {
-    toolbar.style.display = toolbar.style.display === "none" ? "block" : "none";
+  document.body.appendChild(container);
+
+  // --- 3) wire logic ---
+  btn.addEventListener("click", () => {
+    panel.classList.toggle("visible");
   });
 
-  // Feature: Increase font size
-  const increaseBtn = document.getElementById("increase-font-btn");
-  let fontSizeMultiplier = 1;
-  increaseBtn.addEventListener("click", () => {
-    fontSizeMultiplier += 0.1;
-    document.body.style.transform = `scale(${fontSizeMultiplier})`;
-    document.body.style.transformOrigin = "top left";
+  const slider = panel.querySelector("#boafo-zoom-slider");
+  const label  = panel.querySelector("#boafo-zoom-label");
+
+  slider.addEventListener("input", (e) => {
+    const val = e.target.value;
+    // adjust host page zoom
+    document.documentElement.style.zoom = val + "%";
+    label.textContent = `Zoom: ${val}%`;
   });
 })();
